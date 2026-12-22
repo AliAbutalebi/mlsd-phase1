@@ -13,7 +13,10 @@ from ta_kit import list_day_files, read_day
 
 def add_time_columns(typed: pl.DataFrame) -> pl.DataFrame:
     """Adds `day` (Int32, YYYYMMDD, e.g. 20141021) and `hour_of_day` (Int8, 0-23), parsed from `hour` (YYMMDDHH)."""
-    raise NotImplementedError("TODO(student): src/ingest/run.py add_time_columns")
+    return typed.with_columns(
+        (pl.col("hour") // 100 + 20_000_000).cast(pl.Int32).alias("day"),
+        (pl.col("hour") % 100).cast(pl.Int8).alias("hour_of_day"),
+    )
 
 
 def ingest(raw_root: Path, clean_root: Path) -> None:
@@ -37,7 +40,7 @@ def ingest(raw_root: Path, clean_root: Path) -> None:
                 typed = validate(raw=raw, day=day)
             except VALIDATION_ERRORS as error:
                 sys.exit(f"{path.name}: validation failed\n{error}")
-            clean = add_time_columns(typed)
+            clean = add_time_columns(typed.with_columns(pl.col("hour").cast(pl.Int32)))
             # A mistake in add_time_columns stops here, instead of showing up later as wrong stats.
             if (clean.schema.get("day"), clean.schema.get("hour_of_day")) != (pl.Int32, pl.Int8):
                 raise TypeError(f"{path.name}: add_time_columns must add day as Int32 and hour_of_day as Int8")

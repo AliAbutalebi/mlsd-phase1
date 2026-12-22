@@ -1,0 +1,41 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m src.ingest.run
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 4667fc3af38c2cf8e52ad4c1573622ee.dir
+      size: 320832231
+      nfiles: 4
+    - path: src/common
+      hash: md5
+      md5: 44ff6317fb680c33aa5be11aeb778505.dir
+      size: 2776
+      nfiles: 3
+    - path: src/ingest
+      hash: md5
+      md5: 458aadb0d964b35ebdab341853913623.dir
+      size: 6116
+      nfiles: 3
+    - path: ta_kit/__init__.py
+      hash: md5
+      md5: 32b9ddaafa1bd34b09186f901969c15c
+      size: 275
+      isexec: true
+    - path: ta_kit/drops.py
+      hash: md5
+      md5: 1566c107710fa1ce6f63a13de2e0095e
+      size: 2086
+      isexec: true
+    - path: ta_kit/metrics.py
+      hash: md5
+      md5: b4ff18170438feea81e06d6c3e2e8fe6
+      size: 1103
+      isexec: true
+    outs:
+    - path: data/clean
+      hash: md5
+      md5: 0378fc3aca62a019a7803cf893e1de07.dir
+      size: 245162264
+      nfiles: 4
