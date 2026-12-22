@@ -1,7 +1,7 @@
 # Mini-CTR
 
-- Name: TODO
-- Student ID: TODO (also in `params.yaml`)
+- Name: Ali Abutalebi
+- Student ID: 403100365 (also in `params.yaml`)
 
 ## How to run
 
@@ -49,7 +49,26 @@ set another one, such as `export MLFLOW_PORT=5050`.
 
 ## Design
 
-TODO: at most one page, answering the three questions of the handout's Design section.
+The model estimates the probability of a click for each ad impression. An ad network can
+use these estimates to rank ads and set prices. Pricing depends on the accuracy of the
+probabilities.
+
+NCE divides the predictions' log loss by the log loss of a constant prediction equal to
+the observed click rate on the evaluation day. Lower is better, and 1 is the constant
+baseline. AUC measures how well the model ranks clicked impressions above unclicked ones.
+It does not show whether the predicted probabilities are well calibrated.
+
+For each target day, the stats table records `day`, `key_type`, `key`, `imps` and `clicks`.
+It contains global totals and counts grouped by publisher (`site_id`), device model and hour
+of day. It uses only complete days before the target day. Day 2 uses day 1, day 3 uses days
+1–2, and day 4 uses days 1–3. This keeps the target day's clicks and all later data out of
+its features.
+
+The baseline smooths publisher and device-model CTRs toward the historical global CTR.
+It uses the publisher estimate when its count reaches `k`. Otherwise, it uses the device
+estimate if its count reaches `k`, or the global CTR if neither count is high enough.
+The grid search on day 3 selected `k=3` and `alpha=10`. The full day 4 evaluation gave an
+NCE of `0.929391`.
 
 ---
 
