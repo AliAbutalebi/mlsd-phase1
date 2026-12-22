@@ -19,7 +19,32 @@ def compute_stats(clean_root: Path, day: int, key_types: list[str], publisher_co
     # pandas frames, so read only the columns you need, or use polars or duckdb, e.g.
     # pl.scan_parquet(clean_root / "*" / "part.parquet", hive_partitioning=False) filtered on its `day` column
     # (hive_partitioning=False, or polars adds a second `day` column from the folder names).
-    raise NotImplementedError("TODO(student): src/stats/build.py compute_stats")
+    paths = [
+        str(folder / "part.parquet")
+        for folder in sorted(clean_root.glob("day=*"))
+        if int(folder.name.removeprefix("day=")) < day
+    ]
+    if not paths:
+        raise ValueError(f"{clean_root}: no clean days before {day}")
+
+    history = pl.scan_parquet(paths, hive_partitioning=False).filter(pl.col("day") < day)
+    columns = {"publisher": publisher_col, "device_model": "device_model", "hour_of_day": "hour_of_day"}
+    counts = [pl.len().cast(pl.Int64).alias("imps"), pl.col("click").sum().cast(pl.Int64).alias("clicks")]
+    tables = []
+    for key_type in key_types:
+        if key_type == "global":
+            table = history.select(counts).with_columns(pl.lit("all").alias("key"))
+        else:
+            if key_type not in columns:
+                raise ValueError(f"unknown stats key type: {key_type}")
+            key = pl.col(columns[key_type]).cast(pl.String).alias("key")
+            table = history.group_by(key).agg(counts)
+        table = table.with_columns(
+            pl.lit(day, dtype=pl.Int32).alias("day"),
+            pl.lit(key_type, dtype=pl.String).alias("key_type"),
+        ).select("day", "key_type", "key", "imps", "clicks")
+        tables.append(table.collect())
+    return pl.concat(tables)
 
 
 def days_before(first: int, end: int) -> list[int]:
